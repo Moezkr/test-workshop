@@ -1,0 +1,12 @@
+# FIX 3 (experiment 3): be patient. The app waits for a slow database as long as it needs,
+# instead of giving up and breaking.
+#  - backend: no timeout on the database, and it never decides the database is dead just because it is slow.
+#  - frontend: its proxy waits up to 10 minutes for the backend (default is 15 seconds).
+services:
+  backend:
+    environment:
+      DB_PATIENT: "true"
+      DB_RECONNECT: "true"
+  frontend:
+    environment:
+      PROXY_TIMEOUT_MS: "600000"

@@ -1,0 +1,6 @@
+node_modules/
+.next/
+.lab-fixes
+__pycache__/
+*.zip
+*.tar

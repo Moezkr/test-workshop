@@ -1,0 +1,17 @@
+# big files (GitHub rejects files over 100 MB)
+*.tar
+*.zip
+*.7z
+
+# dependencies and build output
+node_modules/
+.next/
+__pycache__/
+
+# local state of the lab
+.lab-fixes
+*.log
+
+# system files
+.DS_Store
+Thumbs.db

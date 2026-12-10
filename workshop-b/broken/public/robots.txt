@@ -1,0 +1,4 @@
+User-agent *
+Disalow: /admin
+Allow /
+Sitemap: sitemap.xml

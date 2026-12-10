@@ -1,0 +1,5 @@
+# FIX 4 (experiment 4): the response cache keeps only the 10 newest entries, so memory stops growing.
+services:
+  backend:
+    environment:
+      BOUNDED_HISTORY: "true"

@@ -1,0 +1,23 @@
+{
+  "name": "lumora-landing-broken",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Beautiful AI-generated SaaS landing page... that sucks in Lighthouse. Workshop starter.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "workshop": "next build && next start -p 3000"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
+    "framer-motion": "15.0.2",
+    "lodash": "4.18.1",
+    "moment": "2.31.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

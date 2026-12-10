@@ -1,0 +1,6 @@
+# FIX 5 (experiment 5): when the backend starts, it creates an index on tasks.projectId.
+# The index lets the database jump straight to the tasks of one project instead of reading every task.
+services:
+  backend:
+    environment:
+      ENSURE_INDEXES: "true"

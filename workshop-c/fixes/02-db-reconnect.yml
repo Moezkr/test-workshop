@@ -1,0 +1,9 @@
+# FIX 2 (experiment 2): self-healing.
+#  - mongo: Docker restarts the database by itself when it crashes.
+#  - backend: keeps checking the database and recovers when it is back.
+services:
+  mongo:
+    restart: unless-stopped
+  backend:
+    environment:
+      DB_RECONNECT: "true"

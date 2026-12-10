@@ -1,0 +1,17 @@
+# Build both images:  docker compose build
+# Run both:           docker compose up -d
+#   broken    -> http://localhost:3000
+#   optimized -> http://localhost:3001
+services:
+  broken:
+    build: ./broken
+    image: ${DOCKERHUB_USER:-moezkr}/lumora-broken:latest
+    container_name: lumora-broken
+    ports:
+      - "3000:3000"
+  optimized:
+    build: ./optimized
+    image: ${DOCKERHUB_USER:-moezkr}/lumora-optimized:latest
+    container_name: lumora-optimized
+    ports:
+      - "3001:3000"

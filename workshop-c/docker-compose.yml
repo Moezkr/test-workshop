@@ -1,0 +1,107 @@
+# FlowBoard (project and task manager) · Workshop C
+# This is the FRAGILE version on purpose. The files in ./fixes turn on protections.
+# Limits of the lab: ~2 CPUs and ~1.8 GB RAM in total (fits a 4 GB machine).
+name: workshop-c
+
+services:
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER:-moezkr}/workshop-c-frontend:latest   # prebuilt image, downloaded once with: lab pull
+    container_name: wc-frontend
+    ports: ["3000:3000"]
+    environment:
+      BACKEND_URL: http://backend:4000
+    depends_on: [backend]
+    cpus: 0.5
+    mem_limit: 256m
+
+  # The monolith: users, projects, tasks, all in ONE Express process.
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USER:-moezkr}/workshop-c-backend:latest
+    container_name: wc-backend
+    ports: ["4000:4000"]
+    environment:
+      MONGO_URL: mongodb://toxiproxy:27018/flowboard
+      DB_RECONNECT: "false"          # fix 2
+      DB_TIMEOUT_MS: "0"             # fix 3
+      STALE_CACHE: "false"           # fix 3
+      BOUNDED_HISTORY: "false"       # fix 4
+      ENSURE_INDEXES: "false"        # fix 5
+    # no "restart:" on purpose (fix 1 adds it)
+    depends_on:
+      mongo: { condition: service_healthy }
+      toxiproxy: { condition: service_started }
+    cpus: 0.75
+    mem_limit: 384m
+
+  mongo:
+    image: mongo:7
+    container_name: wc-mongo
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 20s      # generous: the database can be very busy during the load experiments
+      retries: 30
+      start_period: 20s
+    cpus: 0.5
+    mem_limit: 512m
+
+  # Sits between the backend and the database, so we can slow the database down on purpose.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    container_name: wc-toxiproxy
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes: ["./toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro"]
+    ports: ["8474:8474"]
+    cpus: 0.1
+    mem_limit: 64m
+
+  # Load generator with a web page (http://localhost:8089).
+  # It does NOT start with the other services. Start it with:  .\lab.ps1 load   (or ./lab.sh load)
+  locust:
+    image: locustio/locust:2.32.5
+    container_name: wc-locust
+    profiles: ["load"]
+    ports: ["8089:8089"]
+    volumes: ["./load/locustfile.py:/mnt/locust/locustfile.py:ro"]
+    command: ["-f", "/mnt/locust/locustfile.py", "--host", "http://frontend:3000"]
+    depends_on: [frontend]
+
+  # ---------- monitoring (real tools, same as in production) ----------
+  # Prometheus collects numbers every 2 s. Grafana draws them.
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: wc-prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2h", "--web.enable-lifecycle"]
+    volumes: ["./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+    cpus: 0.2
+    mem_limit: 192m
+
+  # Acts like a real user: calls a URL and says if it worked and how long it took.
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: wc-blackbox
+    command: ["--config.file=/config/blackbox.yml"]
+    volumes: ["./monitoring/blackbox.yml:/config/blackbox.yml:ro"]
+    cpus: 0.1
+    mem_limit: 48m
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: wc-grafana
+    ports: ["3001:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/workshop.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    cpus: 0.3
+    mem_limit: 256m

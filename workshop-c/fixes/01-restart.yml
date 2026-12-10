@@ -1,0 +1,4 @@
+# FIX 1 (experiment 1): Docker restarts the backend by itself when it dies.
+services:
+  backend:
+    restart: unless-stopped

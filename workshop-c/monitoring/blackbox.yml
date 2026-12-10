@@ -1,0 +1,17 @@
+modules:
+  http_2xx:
+    prober: http
+    timeout: 2s
+    http:
+      valid_status_codes: [200]
+      method: GET
+  # Used for the backend check: a slow answer is still an answer. Only "no answer in 4 s" counts as down.
+  http_2xx_patient:
+    prober: http
+    timeout: 4s
+    http:
+      valid_status_codes: [200]
+      method: GET
+  tcp_connect:
+    prober: tcp
+    timeout: 2s
